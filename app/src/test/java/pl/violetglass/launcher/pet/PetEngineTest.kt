@@ -36,6 +36,22 @@ class PetEngineTest {
         assertNotEquals(PetMode.SLEEPING, pet.state.mode)
     }
 
+    @Test fun nightVisualsFadeWithSleepScheduleAndRespectOptOut() {
+        val pet = engine()
+        val settings = PetSettings(nightDesktop = true)
+        fun step(config: PetSettings = settings) = pet.tick(.1f, PetWeather.FIREFLIES, Offset.Zero, config)
+        pet.environment(PowerState(), night = false, sleep = true)
+        step(settings.copy(nightDesktop = false))
+        assertEquals(0f, pet.state.nightBlend, 0f)
+        step()
+        assertTrue(pet.state.nightBlend in .01f..0.1f)
+        repeat(22) { step() }
+        assertEquals(1f, pet.state.nightBlend, 0f)
+        pet.environment(PowerState(), night = true, sleep = false)
+        repeat(22) { step() }
+        assertEquals(0f, pet.state.nightBlend, 0f)
+    }
+
     @Test fun sleepScheduleSupportsMidnightAndExactWakeMinute() {
         val schedule = PetSettings(sleepAt = 22 * 60 + 30, wakeAt = 6 * 60 + 15)
         assertFalse(schedule.scheduledSleep(22 * 60 + 29))

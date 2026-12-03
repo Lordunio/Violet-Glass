@@ -14,6 +14,9 @@ import pl.violetglass.launcher.settings.launcherDataStore
 import java.lang.ref.WeakReference
 
 object BadgeStore {
+    private val arrivals = MutableSharedFlow<Pair<String, Boolean>>(extraBufferCapacity = 16, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
+    internal val petArrivals = arrivals.asSharedFlow()
+    internal fun petArrival(pkg: String, message: Boolean) { arrivals.tryEmit(pkg to message) }
     private val posted = MutableStateFlow(0L)
     val notificationSequence = posted.asStateFlow()
     private val activeMessages = MutableStateFlow(PetNotificationSources())
@@ -69,6 +72,11 @@ class BadgeListener : NotificationListenerService() {
         if(sbn != null && seen.add(sbn.key) && sbn.user == Process.myUserHandle() && !sbn.isOngoing &&
             sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0) BadgeStore.newNotification()
         refresh()
+        if (sbn != null && sbn.user == Process.myUserHandle() && !sbn.isOngoing &&
+            sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0) {
+            BadgeStore.petArrival(sbn.packageName, isMessageNotification(sbn.notification.category,
+                sbn.notification.extras.getString(Notification.EXTRA_TEMPLATE)))
+        }
     }
     override fun onNotificationRemoved(sbn: StatusBarNotification?, rankingMap: RankingMap?) {
         sbn?.let {
@@ -78,6 +86,28 @@ class BadgeListener : NotificationListenerService() {
         refresh()
     }
     override fun onNotificationRankingUpdate(rankingMap: RankingMap?) { refresh() }
+    internal fun openMessage(pkg: String, messagesOnly: Boolean): Boolean {
+        val action = runCatching {
+            activeNotifications.orEmpty().asSequence().filter { entry ->
+                val note = entry.notification
+                entry.packageName == pkg && entry.user == Process.myUserHandle() && !entry.isOngoing &&
+                    entry.key !in removedKeys && note.flags and Notification.FLAG_GROUP_SUMMARY == 0 &&
+                    (!messagesOnly || isMessageNotification(note.category, note.extras.getString(Notification.EXTRA_TEMPLATE))) &&
+                    note.contentIntent?.isActivity == true
+            }.maxByOrNull { it.postTime }?.notification?.contentIntent
+        }.getOrNull() ?: return false
+        return try {
+            val options = android.app.ActivityOptions.makeBasic()
+            if (android.os.Build.VERSION.SDK_INT >= 36)
+                options.pendingIntentBackgroundActivityStartMode = android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE
+            else if (android.os.Build.VERSION.SDK_INT >= 34)
+                options.pendingIntentBackgroundActivityStartMode = android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+            action.send(this, 0, null, null, null, null, options.toBundle())
+            true
+        } catch (_: android.app.PendingIntent.CanceledException) { false }
+          catch (_: SecurityException) { false }
+    }
+
     internal fun refresh() {
         if(BadgeStore.listener.get() !== this || !BadgeStore.connected.value) return
         val marks = runCatching {

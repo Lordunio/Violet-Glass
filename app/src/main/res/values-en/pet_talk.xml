@@ -1,0 +1,4 @@
+<resources>
+    <string name="pet_talk_mode">Tap pet to talk</string>
+    <string name="pet_talk_hint">Tap the pet, wait for the tone, and speak. Works with a connected Home Assistant satellite even when wake word activation is off. Pet care is paused.</string>
+</resources>

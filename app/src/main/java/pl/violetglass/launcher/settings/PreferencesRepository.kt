@@ -75,16 +75,17 @@ class PreferencesRepository(private val store: DataStore<Preferences>) {
             badgeStyle = enum(p[str("badge_style")], BadgeStyle.NUMBER),
             iconPack = p[str("icon_pack")]?.takeIf { it.isEmpty() || validPackage(it) } ?: "",
             iconOverrides = decodeIconChoices(p[stringSetPreferencesKey("icon_overrides")] ?: emptySet()).map { (key, choice) -> encodeIconChoice(key, choice) }.toSet(),
-            discover = DiscoverSettings(p[bool("discover_enabled")] ?: DiscoverSettings().enabled,
-                enum(p[str("discover_provider")], DiscoverProvider.DIRECT)),
+            discover = DiscoverSettings(p[bool("discover_enabled")] ?: true, enum(p[str("discover_provider")], DiscoverProvider.DIRECT)),
             systemWallpaper = p[bool("system_wallpaper")] ?: true,
             autoRotate = p[bool("auto_rotate")] ?: false,
             desktopRevision = p[int("desktop_revision")] ?: 0,
-            ha = HaSettings(enabled = p[bool("ha_enabled")] ?: HaSettings().enabled,
+            ha = HaSettings(enabled = p[bool("ha_enabled")] ?: true,
                 localUrl = p[str("ha_local")] ?: HaSettings().localUrl,
                 remoteUrl = p[str("ha_remote")] ?: "",
                 dashboardPath = p[str("ha_path")] ?: HaSettings().dashboardPath,
-                connection = enum(p[str("ha_connection")], HaConnection.LOCAL)),
+                connection = enum(p[str("ha_connection")], HaConnection.LOCAL),
+                homeWifiNetworks = p[stringSetPreferencesKey("ha_home_wifi_networks")]
+                    ?: setOfNotNull(p[str("ha_home_wifi")]?.takeIf(String::isNotBlank))),
             glass = GlassSettings(
                 enabled = p[bool("glass_enabled")] ?: true,
                 mode = enum(p[str("glass_mode")], GlassMode.CLASSIC),
@@ -130,6 +131,8 @@ class PreferencesRepository(private val store: DataStore<Preferences>) {
             p[bool("ha_enabled")] = v.ha.enabled; p[str("ha_local")] = v.ha.localUrl
             p[str("ha_remote")] = v.ha.remoteUrl; p[str("ha_path")] = v.ha.dashboardPath
             p[str("ha_connection")] = v.ha.connection.name
+            p[stringSetPreferencesKey("ha_home_wifi_networks")] = v.ha.homeWifiNetworks
+            p.remove(str("ha_home_wifi"))
             val g = v.glass
             p[bool("glass_enabled")] = g.enabled; p[str("glass_mode")] = g.mode.name
             p[bool("glass_automatic")] = g.automatic

@@ -12,6 +12,13 @@ public class NotificationFixtureProvider extends ContentProvider {
     @Override public boolean onCreate() { return true; }
 
     @Override public Bundle call(String method, String argument, Bundle extras) {
+        if ("opened".equals(method)) {
+            Bundle result = new Bundle();
+            result.putString("uri", getContext().getSharedPreferences("fixture", 0).getString("opened", null));
+            return result;
+        }
+        if (extras != null && extras.getBoolean("openable", false) && !extras.getBoolean("cancel", false))
+            getContext().getSharedPreferences("fixture", 0).edit().remove("opened").commit();
         if (!"update".equals(method) || extras == null) throw new IllegalArgumentException();
         TestNotificationActivity.update(getContext(), new Intent().putExtras(extras));
         return Bundle.EMPTY;

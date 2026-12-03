@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import pl.violetglass.launcher.home.LauncherViewModel
 import pl.violetglass.launcher.ui.LauncherScreen
+import pl.violetglass.launcher.assist.resumeAssist
 import pl.violetglass.launcher.ui.VioletTheme
 import pl.violetglass.launcher.ui.LocalLauncherPreferences
 import pl.violetglass.launcher.ui.LocalWidgetController
@@ -104,6 +105,7 @@ class MainActivity : ComponentActivity() {
                     pl.violetglass.launcher.ui.GlassHost {
                     LauncherScreen(model, homeEvent, isDefault, ::requestHome, ::openHomeSettings, systemActions)
                     BackupProgress(model)
+                    pl.violetglass.launcher.assist.AssistFox()
                     }
                 }
             }
@@ -127,6 +129,7 @@ class MainActivity : ComponentActivity() {
     }
     override fun onResume() {
         super.onResume()
+        resumeAssist()
         restoreSystemBars()
         updateRole()
         model.refresh()

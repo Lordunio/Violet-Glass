@@ -1,0 +1,3 @@
+Pinch the desktop over apps, folders, the dock or widgets to open desktop options.
+Use Violet Glass as a Home Assistant Assist satellite. Set a custom Polish wake phrase and tap the status bubble to stop a conversation.
+Configure automatic Home Assistant switching with multiple home Wi-Fi networks.

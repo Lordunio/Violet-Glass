@@ -17,10 +17,11 @@ internal object PetBackupSettings {
     private val itemReference = Regex("item:[A-Za-z0-9_-]{1,80}")
     private val packageName = Regex("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)*")
     private val keys by lazy { encode(PetSettings()).keys().asSequence().toSet() }
-    private val optionalKeys = setOf("sleepAt", "wakeAt")
+    private val optionalKeys = setOf("sleepAt", "wakeAt", "customBubbleSeconds", "nightDesktop", "talkMode")
 
     fun encode(settings: PetSettings): JSONObject = JSONObject()
         .put("enabled", settings.enabled)
+        .put("talkMode", settings.talkMode)
         .put("wallpaperEnabled", settings.wallpaperEnabled)
         .put("background", settings.background.name)
         .put("weather", settings.weather.name)
@@ -39,6 +40,8 @@ internal object PetBackupSettings {
         .put("restPlace", settings.restPlace ?: JSONObject.NULL)
         .put("sleepAt", settings.sleepAt)
         .put("wakeAt", settings.wakeAt)
+        .put("nightDesktop", settings.nightDesktop)
+        .put("customBubbleSeconds", settings.customBubbleSeconds ?: JSONObject.NULL)
 
     fun decode(json: JSONObject): PetSettings {
         val fields = json.keys().asSequence().toSet()
@@ -49,6 +52,7 @@ internal object PetBackupSettings {
         require(packages.size == apps.length())
         return PetSettings(
             enabled = json.get("enabled") as Boolean,
+            talkMode = if (json.has("talkMode")) json.get("talkMode") as Boolean else false,
             wallpaperEnabled = json.get("wallpaperEnabled") as Boolean,
             background = PetBackgroundMode.valueOf(json.get("background") as String),
             weather = PetWeather.valueOf(json.get("weather") as String),
@@ -64,6 +68,8 @@ internal object PetBackupSettings {
             allMessageApps = json.get("allMessageApps") as Boolean,
             messageApps = packages,
             messagesOnly = json.get("messagesOnly") as Boolean,
+            nightDesktop = if (json.has("nightDesktop")) json.get("nightDesktop") as Boolean else false,
+            customBubbleSeconds = if (json.isNull("customBubbleSeconds")) null else json.get("customBubbleSeconds") as Int,
             restPlace = if(json.isNull("restPlace")) null else json.get("restPlace") as String,
             sleepAt = if (json.has("sleepAt")) json.get("sleepAt") as Int else DEFAULT_SLEEP_AT,
             wakeAt = if (json.has("wakeAt")) json.get("wakeAt") as Int else DEFAULT_WAKE_AT,

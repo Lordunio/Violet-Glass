@@ -1,0 +1,22 @@
+<resources>
+    <string name="ha_wifi_current">Aktualna sieć Wi-Fi: %1$s</string>
+    <string name="ha_wifi_detecting">Sprawdzam sieć Wi-Fi…</string>
+    <string name="ha_wifi_unknown">Wi-Fi połączone. Aby zobaczyć nazwę, włącz lokalizację i przyznaj dostęp do dokładnej lokalizacji.</string>
+    <string name="ha_wifi_disconnected">Brak aktywnego połączenia Wi-Fi</string>
+    <string name="ha_wifi_allow_name">Zezwól na wyświetlanie nazwy Wi-Fi</string>
+    <string name="ha_wifi_active">Aktualna sieć</string>
+    <string name="ha_wifi_ssid">Domowe sieci Wi-Fi (SSID)</string>
+    <string name="ha_wifi_entry">Nazwa sieci %1$d</string>
+    <string name="ha_wifi_add">Dodaj sieć</string>
+    <string name="ha_status_disabled">Panel HA wyłączony</string>
+    <string name="ha_status_inactive">Adres nieużywany</string>
+    <string name="ha_status_local">Lokalnie</string>
+    <string name="ha_status_remote">Zdalnie</string>
+    <string name="ha_status_summary">Panel HA: %1$s · %2$s</string>
+    <string name="ha_status_checking">Sprawdzam połączenie…</string>
+    <string name="ha_status_responding">Adres odpowiada</string>
+    <string name="ha_status_unreachable">Brak połączenia</string>
+    <string name="ha_status_no_address">Brak poprawnego adresu</string>
+    <string name="ha_wifi_auto">Automatycznie według sieci Wi-Fi</string>
+    <string name="ha_wifi_hint">Zapisz nazwę domowej sieci Wi-Fi i zdalny adres HTTPS. Android wymaga włączonej lokalizacji i dostępu do dokładnej lokalizacji podczas używania aplikacji, aby rozpoznać nazwę Wi-Fi. Poza rozpoznaną siecią launcher używa adresu zdalnego.</string>
+</resources>

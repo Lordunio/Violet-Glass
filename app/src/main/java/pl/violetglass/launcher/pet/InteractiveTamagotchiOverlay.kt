@@ -150,7 +150,8 @@ fun InteractiveWallpaperLayer(model: PetViewModel, settings: PetSettings, modifi
 fun InteractiveTamagotchiOverlay(model: PetViewModel, tracker: GridSurfaceTracker, settings: PetSettings,
     active: Boolean, modifier: Modifier = Modifier, sceneLeftFraction: Float = 0f, interactive: Boolean = true,
     sceneRightFraction: Float = 1f, hopOrigin: Offset? = null, hopPageDelta: Float = 0f, pagerMoving: Boolean = false,
-    desktopPage: Int? = 0, restPage: Int? = null, desktopPosition: Float = 0f, trackCareStats: Boolean = settings.enabled) {
+    desktopPage: Int? = 0, restPage: Int? = null, desktopPosition: Float = 0f, trackCareStats: Boolean = settings.enabled,
+    onPetTap: () -> Unit = model::tapPet) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val activity = LocalActivity.current
     val context = LocalContext.current
@@ -177,8 +178,8 @@ fun InteractiveTamagotchiOverlay(model: PetViewModel, tracker: GridSurfaceTracke
             model.setForeground(false)
         }
     }
-    LaunchedEffect(lifecycle, model, trackCareStats) {
-        if (trackCareStats) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+    LaunchedEffect(lifecycle, model, trackCareStats, settings.nightDesktop, settings.wallpaperEnabled) {
+        if (trackCareStats || settings.nightDesktop && settings.wallpaperEnabled) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             model.ui.first { it.ready }
             while (isActive) {
                 model.refreshStats()
@@ -193,7 +194,7 @@ fun InteractiveTamagotchiOverlay(model: PetViewModel, tracker: GridSurfaceTracke
             if (viewport != null) model.surfaces(viewport.first, viewport.second, viewport.third)
         }
     }
-    LaunchedEffect(active, settings.enabled, settings.wallpaperEnabled, settings.parallax, lifecycle, model) {
+    LaunchedEffect(active, settings.careEnabled, settings.wallpaperEnabled, settings.parallax, lifecycle, model) {
         if(!active || !settings.sceneEnabled) {
             model.pause(); return@LaunchedEffect
         }
@@ -206,8 +207,11 @@ fun InteractiveTamagotchiOverlay(model: PetViewModel, tracker: GridSurfaceTracke
             else if(window != null) window.attributes = window.attributes.apply { preferredRefreshRate = 120f }
             var systemShifted = false
             try { coroutineScope {
-                if(settings.enabled) {
+                if(settings.careEnabled) {
                     BadgeStore.refreshAccess(context)
+                    launch { BadgeStore.petArrivals.collect { (pkg, message) ->
+                        if (message || !model.settings.value.messagesOnly) model.showBubble(pkg)
+                    } }
                     launch { model.powerEvents().collect { model.power(it) } }
                     launch { combine(BadgeStore.petMessages, model.settings) { messages, _ -> messages }.collect { model.messages(it) } }
                 }
@@ -246,6 +250,7 @@ fun InteractiveTamagotchiOverlay(model: PetViewModel, tracker: GridSurfaceTracke
     val careProgress = rememberPetCareProgress(care)
     val haptic = LocalHapticFeedback.current
     val shown by remember(frame) { derivedStateOf { frame.value.visible } }
+    val sleepingHere by remember(frame, desktopPage) { derivedStateOf { frame.value.sleepingDesktop?.let { it == desktopPage } ?: true } }
     Box(modifier.fillMaxSize().onSizeChanged { model.viewport(it.width, it.height, density.density, bottom) }) {
         Canvas(Modifier.fillMaxSize().testTag("petScene")) {
             clipRect(left = size.width * sceneLeftFraction.coerceIn(0f, 1f), right = size.width * sceneRightFraction.coerceIn(0f, 1f)) {
@@ -253,7 +258,7 @@ fun InteractiveTamagotchiOverlay(model: PetViewModel, tracker: GridSurfaceTracke
             clipRect(top = if(settings.effectArea == PetEffectArea.LOWER_SCREEN) max(size.height * .45f, statusTop.toFloat()) else statusTop.toFloat(),
                 bottom = size.height - bottom) {
             val field = model.engine.particles
-            val opacity = settings.effectOpacity
+            val opacity = settings.effectOpacity * (1f - .7f * state.nightBlend)
             val unit = settings.effectSize * density.density
             repeat(if(settings.wallpaperEnabled) field.activeCount else 0) { i ->
                 val point = Offset(field.x[i], field.y[i])
@@ -299,20 +304,29 @@ fun InteractiveTamagotchiOverlay(model: PetViewModel, tracker: GridSurfaceTracke
                 }
             }
             }
-            if(settings.enabled) {
+            if(settings.characterEnabled) {
+                val displayed = if (settings.talkMode) state.copy(notificationCount = 0,
+                    mode = if (state.mode == PetMode.COURIER) PetMode.WALKING else state.mode) else state
                 val sleepingPage = state.sleepingDesktop
-                if (sleepingPage != null) translate(left = size.width * (sleepingPage - desktopPosition)) { drawPetCareCharacter(state, care, careProgress.value) }
-                else drawPetCareCharacter(hopOrigin?.let { state.acrossDesktop(it, hopPageDelta, size.width) } ?: state, care, careProgress.value)
+                if (sleepingPage != null) translate(left = size.width * (sleepingPage - desktopPosition)) { drawPetCareCharacter(displayed, care, careProgress.value) }
+                else drawPetCareCharacter(hopOrigin?.let { displayed.acrossDesktop(it, hopPageDelta, size.width) } ?: displayed, care, careProgress.value)
             }
             }
         }
+        if (settings.careEnabled && settings.messagesEnabled && shown && interactive && !pagerMoving &&
+            sleepingHere) {
+            val source by model.bubblePackage.collectAsStateWithLifecycle()
+            val choosing by model.sourcePicker.collectAsStateWithLifecycle()
+            if (source != null || choosing) PetBubbleActions(model, settings, source, choosing, frame, statusTop)
+        }
         // Placement-phase reads move only this accessibility target, never the launcher grid.
-        if(settings.enabled && shown && interactive) Box(Modifier.offset {
+        if(settings.characterEnabled && shown && interactive) Box(Modifier.offset {
             val state = frame.value
             IntOffset((state.feet.x - with(density) { 24.dp.toPx() }).roundToInt(), (state.feet.y - state.sizePx).roundToInt())
         }.size(48.dp).testTag("petCharacter").semantics {
-            role = Role.Button; contentDescription = resources.getString(R.string.pet_pat)
-            onClick { model.pat(); haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); true }
+            role = Role.Button
+            contentDescription = resources.getString(if (settings.talkMode) R.string.pet_talk_mode else R.string.pet_pat)
+            onClick { onPetTap(); haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); true }
         })
     }
 }
@@ -510,6 +524,11 @@ fun PetControls(model: PetViewModel) {
     val sourceNames = currentSources.map { pkg -> appState.apps.firstOrNull { it.component.packageName == pkg }?.label ?: pkg }.sorted().joinToString(", ")
     var messagePicker by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(stringResource(R.string.pet_talk_mode), Modifier.weight(1f))
+        Switch(settings.talkMode, model::setTalkMode, Modifier.testTag("petTalkMode"))
+    }
+    if (settings.talkMode) Text(stringResource(R.string.pet_talk_hint), style = MaterialTheme.typography.bodySmall)
+    if (!settings.talkMode) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(stringResource(R.string.pet_enable)); Switch(settings.enabled, { value -> model.configure { it.copy(enabled = value) } }, Modifier.testTag("petEnabled"))
     }
     Text(stringResource(R.string.pet_appearance), style = MaterialTheme.typography.titleMedium)
@@ -532,10 +551,15 @@ fun PetControls(model: PetViewModel) {
         RadioButton(settings.motion == motion, null)
         Text(stringResource(when(motion) { PetMotion.CALM -> R.string.pet_calm; PetMotion.NORMAL -> R.string.pet_normal_motion; PetMotion.FAST_HOPS -> R.string.pet_fast_hops }))
     } }
+    if (settings.talkMode) return
     PetRestPlaceControl(launcher, model, settings.restPlace)
     Text(stringResource(R.string.pet_sleep_schedule), style = MaterialTheme.typography.titleMedium)
     PetSleepTime(R.string.pet_sleep_at, settings.sleepAt, "petSleepAt") { value ->
         model.configure { it.copy(sleepAt = value) }
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.night_desktop), Modifier.weight(1f))
+        Switch(settings.nightDesktop, { value -> model.configure { it.copy(nightDesktop = value) } })
     }
     PetSleepTime(R.string.pet_wake_at, settings.wakeAt, "petWakeAt") { value ->
         model.configure { it.copy(wakeAt = value) }
@@ -549,6 +573,9 @@ fun PetControls(model: PetViewModel) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.pet_messages_enable), Modifier.weight(1f))
         Switch(settings.messagesEnabled, { checked -> model.configure { it.copy(messagesEnabled = checked) } }, Modifier.testTag("petMessagesEnabled"))
+    }
+    if (settings.messagesEnabled) BubbleDurationControl(settings.customBubbleSeconds) { seconds ->
+        model.configure { it.copy(customBubbleSeconds = seconds) }
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.pet_messages_only), Modifier.weight(1f))
@@ -631,7 +658,7 @@ private fun PetRestPlaceControl(launcher: LauncherViewModel, model: PetViewModel
     }
 }
 
-private fun PetSettings.activeMessagePackages(sources: PetNotificationSources): Set<String> {
+internal fun PetSettings.activeMessagePackages(sources: PetNotificationSources): Set<String> {
     if(!messagesEnabled) return emptySet()
     val matching = if(messagesOnly) sources.messages else sources.all
     return matching.keys.filterTo(mutableSetOf()) { allMessageApps || it in messageApps }

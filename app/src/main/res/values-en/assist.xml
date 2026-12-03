@@ -1,0 +1,22 @@
+<resources>
+    <string name="assist_title">Voice activation</string>
+    <string name="assist_notification">Home Assistant satellite is active</string>
+    <string name="assist_wait">Waiting for wake word</string>
+    <string name="assist_listen">Listening</string>
+    <string name="assist_think">Processing</string>
+    <string name="assist_speak">Speaking</string>
+    <string name="assist_connect">Waiting for Home Assistant to connect</string>
+    <string name="assist_error">Check microphone access and port 10700</string>
+    <string name="assist_off">Off</string>
+    <string name="assist_permission">Check the local HA address and grant microphone and local network access.</string>
+    <string name="assist_setup">In Home Assistant add Wyoming Protocol using the phone IP and port 10700. Turn voice activation off to change the wake word.</string>
+    <string name="assist_model_error">Choose a compatible microWakeWord v2 model (.tflite, 10 ms step).</string>
+    <string name="assist_custom">Advanced · import microWakeWord</string>
+    <string name="assist_interrupt">Stop conversation</string>
+    <string name="assist_phrase_label">Custom wake phrase</string>
+    <string name="assist_phrase_example">Hej Stefan</string>
+    <string name="assist_phrase_hint">Enter 2–5 Polish words. The first setup downloads about 50 MB. Recognition runs on your phone.</string>
+    <string name="assist_phrase_save">Use custom wake phrase</string>
+    <string name="assist_phrase_selected">Selected phrase: %1$s</string>
+    <string name="assist_phrase_download_error">Could not set up Polish recognition. Check your internet connection and try again.</string>
+</resources>

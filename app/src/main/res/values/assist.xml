@@ -1,0 +1,22 @@
+<resources>
+    <string name="assist_title">Aktywacja głosowa</string>
+    <string name="assist_notification">Satelita Home Assistant jest aktywny</string>
+    <string name="assist_wait">Czekam na hasło</string>
+    <string name="assist_listen">Słucham</string>
+    <string name="assist_think">Przetwarzam</string>
+    <string name="assist_speak">Odpowiadam</string>
+    <string name="assist_connect">Czekam na połączenie Home Assistant</string>
+    <string name="assist_error">Sprawdź dostęp do mikrofonu i port 10700</string>
+    <string name="assist_off">Wyłączona</string>
+    <string name="assist_permission">Sprawdź lokalny adres HA i nadaj dostęp do mikrofonu oraz sieci lokalnej.</string>
+    <string name="assist_setup">W Home Assistant dodaj integrację Wyoming Protocol. Wpisz adres IP telefonu i port 10700. Hasło możesz zmienić po wyłączeniu funkcji.</string>
+    <string name="assist_model_error">Wybierz zgodny model microWakeWord v2 (.tflite, krok 10 ms).</string>
+    <string name="assist_custom">Zaawansowane · importuj microWakeWord</string>
+    <string name="assist_interrupt">Przerwij rozmowę</string>
+    <string name="assist_phrase_label">Własne hasło wybudzania</string>
+    <string name="assist_phrase_example">Hej Stefan</string>
+    <string name="assist_phrase_hint">Wpisz 2–5 polskich słów. Przy pierwszym zapisie pobierze się ok. 50 MB. Rozpoznawanie działa na telefonie.</string>
+    <string name="assist_phrase_save">Użyj własnego hasła</string>
+    <string name="assist_phrase_selected">Wybrane hasło: %1$s</string>
+    <string name="assist_phrase_download_error">Nie udało się przygotować polskiego rozpoznawania. Sprawdź internet i spróbuj ponownie.</string>
+</resources>

@@ -23,7 +23,8 @@ object BackupCodec {
     private fun JSONObject.keySet(): Set<String> = keys().asSequence().toSet()
     const val MAX_BYTES = 4 * 1024 * 1024
     const val MAX_ITEMS = 5000
-    private val excluded = setOf("ha_local", "ha_remote", "ha_path", "ha_connection", "desktop_revision", "badges_enabled", "badge_style", "auto_rotate")
+    private val excluded = setOf("ha_local", "ha_remote", "ha_path", "ha_connection", "ha_home_wifi", "ha_home_wifi_networks",
+        "desktop_revision", "badges_enabled", "badge_style", "auto_rotate")
     private val schema by lazy { PreferencesRepository.snapshot(LauncherPreferences()).asMap().filterKeys { it.name !in excluded } }
     private val optionalSettings = setOf("drawer_categories", "auto_add_new_apps", "pet_game_enabled")
 
@@ -116,6 +117,8 @@ object BackupCodec {
                 container = string(item, "container"), position = integer(item, "position"), spanX = integer(item, "spanX"), spanY = integer(item, "spanY"))
         }
         val fields = root.getJSONObject("settings")
+        // Earlier backups may include preferences for the retired assistant panel.
+        listOf("rufi_enabled", "rufi_name", "rufi_read", "rufi_rate", "rufi_city").forEach { fields.remove(it) }
         val activeSchema = schema.filterKeys {
             (version >= 2 || it.name !in setOf("icon_pack", "icon_overrides")) &&
                 (it.name !in optionalSettings || fields.has(it.name))

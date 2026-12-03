@@ -33,6 +33,12 @@ public class TestNotificationActivity extends Activity {
                     .setContentTitle("Violet badge fixture")
                     .setCategory(category == null ? Notification.CATEGORY_MESSAGE : category)
                     .setNumber(3);
+            if (intent.getBooleanExtra("openable", false)) {
+                Intent destination = new Intent(context, TestLaunchActivity.class)
+                        .setAction(Intent.ACTION_VIEW).setData(android.net.Uri.parse("violet-test://message/" + id));
+                notification.setContentIntent(android.app.PendingIntent.getActivity(context, id, destination,
+                        android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_UPDATE_CURRENT));
+            }
             String group = intent.getStringExtra("group");
             if (group != null) {
                 notification.setGroup(group).setGroupSummary(intent.getBooleanExtra("summary", false));

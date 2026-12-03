@@ -17,4 +17,3 @@ interface DiscoverConnection {
     fun stop()
 }
 
-

@@ -9,7 +9,7 @@ import pl.violetglass.launcher.settings.*
 
 @Composable
 fun PanelControls(ha: Boolean, discover: Boolean, onHa: (Boolean) -> Unit, onDiscover: (Boolean) -> Unit) {
-    if(BuildConfig.DISCOVER_AVAILABLE) Text(stringResource(R.string.panel_order), style = MaterialTheme.typography.bodyMedium)
+    if (BuildConfig.DISCOVER_AVAILABLE) Text(stringResource(R.string.panel_order), style = MaterialTheme.typography.bodyMedium)
     Toggle("Home Assistant", ha, "panelHaEnabled", onHa)
-    if(BuildConfig.DISCOVER_AVAILABLE) Toggle("Google Discover", discover, "panelDiscoverEnabled", onDiscover)
+    if (BuildConfig.DISCOVER_AVAILABLE) Toggle("Google Discover", discover, "panelDiscoverEnabled", onDiscover)
 }

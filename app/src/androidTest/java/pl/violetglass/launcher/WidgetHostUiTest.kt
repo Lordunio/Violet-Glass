@@ -191,7 +191,7 @@ class WidgetHostUiTest {
         assertFalse(id in compose.activity.widgets.host.appWidgetIds)
     }
 
-    @Test fun pinchingNativeWidgetLeavesDesktopOptionsClosed() {
+    @Test fun pinchingNativeWidgetOpensDesktopOptionsWithoutClickingWidget() {
         val widget = addConfiguredWidget()
         val area = compose.onNodeWithTag("widget:${widget.id}").fetchSemanticsNode().boundsInRoot
         compose.onNodeWithTag("launcherRoot").performTouchInput {
@@ -204,9 +204,10 @@ class WidgetHostUiTest {
             }
             up(0); up(1)
         }
-        compose.onNodeWithTag("desktopSettings").assertDoesNotExist()
+        compose.onNodeWithTag("desktopSettings").assertIsDisplayed()
         compose.onNodeWithTag("appSearch").assertDoesNotExist()
-        waitNativeText("Zwiększ licznik")
+        compose.onNodeWithText("Zamknij").performClick()
+        waitNativeText("Widget działa: 0")
         assertEquals(widget.widgetId, model.workspace.value.layout!!.items.single().widgetId)
     }
 

@@ -106,13 +106,59 @@ class LauncherViewModel(application: Application, private val savedStateHandle: 
             }
         }
     }
+    private data class UndoStep(val id: Long, val before: LayoutState, val after: LayoutState)
+    private var lastEdit: UndoStep? = null
+    private var nextEditId = 0L
+    private val undoEvent = MutableStateFlow<Long?>(null)
+    val undoAvailable = undoEvent.asStateFlow()
+
+    // Keep snapshots only for operations whose Android widget bindings remain valid.
+    private suspend fun userEdit(transform: (LayoutState) -> LayoutState) {
+        var step: UndoStep? = null
+        var changed = false
+        layoutRepository.edit { before ->
+            val after = transform(before)
+            if (before != after) {
+                changed = true
+                if (before.items.mapNotNull { it.widgetId }.toSet() == after.items.mapNotNull { it.widgetId }.toSet())
+                    step = UndoStep(++nextEditId, before, after)
+            }
+            after
+        }
+        if (changed) {
+            lastEdit = step
+            undoEvent.value = step?.id
+        }
+    }
+
+    fun dismissUndo(id: Long) {
+        if (lastEdit?.id == id) { lastEdit = null; undoEvent.value = null }
+    }
+
+    fun undo(id: Long) {
+        viewModelScope.launch { edits.withLock {
+            val step = lastEdit?.takeIf { it.id == id } ?: return@withLock
+            try {
+                backupRestorer.recover()
+                requireUnlocked()
+                layoutRepository.edit { current ->
+                    if (current.config == step.after.config && current.items.toSet() == step.after.items.toSet())
+                        step.before
+                    else throw LayoutRejected(LayoutRejected.Reason.INVALID)
+                }
+            } catch (cancel: CancellationException) { throw cancel }
+            catch (error: Exception) { messages.send((error as? LayoutRejected)?.reason) }
+            finally { dismissUndo(id) }
+        } }
+    }
+
     fun removeItem(id: String) {
         viewModelScope.launch { edits.withLock {
             try {
                 backupRestorer.recover()
                 requireUnlocked()
                 var widgetId: Int? = null
-                layoutRepository.edit { state -> widgetId = state.items.find { it.id == id }?.widgetId; LayoutEngine.remove(state, id) }
+                userEdit { state -> widgetId = state.items.find { it.id == id }?.widgetId; LayoutEngine.remove(state, id) }
                 widgetId?.let(::releaseWidgetId)
             } catch (cancel: CancellationException) { throw cancel }
             catch (error: Exception) { messages.send((error as? LayoutRejected)?.reason) }
@@ -254,7 +300,7 @@ class LauncherViewModel(application: Application, private val savedStateHandle: 
     fun editLayout(transform: (LayoutState) -> LayoutState) {
         viewModelScope.launch {
             edits.withLock {
-                try { backupRestorer.recover(); requireUnlocked(); layoutRepository.edit(transform) }
+                try { backupRestorer.recover(); requireUnlocked(); userEdit(transform) }
                 catch (cancel: CancellationException) { throw cancel }
                 catch (error: Exception) { messages.send((error as? LayoutRejected)?.reason) }
             }

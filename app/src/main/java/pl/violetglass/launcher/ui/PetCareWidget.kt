@@ -68,6 +68,12 @@ internal fun PetCareWidget(kind: PetWidgetKind, model: PetViewModel?, itemId: St
 private fun PetCareContent(kind: PetWidgetKind, model: PetViewModel?, itemId: String) {
     val frame = model?.ui?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(PetUiState(ready = true)) }
     val settings = model?.settings?.collectAsStateWithLifecycle()?.value ?: PetSettings(appearance = PetAppearance.PIXEL_FOX)
+    if (settings.talkMode) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            pl.violetglass.launcher.assist.AssistPetButton(settings.appearance)
+        }
+        return
+    }
     val care = model?.careEvents?.collectAsStateWithLifecycle()?.value
     val progress = rememberPetCareProgress(care)
     val fullness by remember(frame) { derivedStateOf { frame.value.stats.fullness.roundToInt() } }

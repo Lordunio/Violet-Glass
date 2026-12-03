@@ -1,5 +1,8 @@
 package pl.violetglass.launcher.ui
 
+import pl.violetglass.launcher.assist.configurePetAssist
+import pl.violetglass.launcher.assist.rememberAssistPetAction
+
 import androidx.compose.ui.graphics.Color
 
 import androidx.activity.compose.BackHandler
@@ -76,8 +79,14 @@ private fun LauncherContent(model: LauncherViewModel, homeEvent: Int, isDefault:
     val petPhoto by pet.photo.collectAsStateWithLifecycle()
     val petTracker = remember { GridSurfaceTracker() }
     val storedPreferences = LocalLauncherPreferences.current
-    val prefs = if(pl.violetglass.launcher.BuildConfig.DISCOVER_AVAILABLE) storedPreferences
+    val prefs = if (pl.violetglass.launcher.BuildConfig.DISCOVER_AVAILABLE) storedPreferences
         else storedPreferences.copy(discover = storedPreferences.discover.copy(enabled = false))
+    val assistContext = androidx.compose.ui.platform.LocalContext.current
+    val talkToPet = rememberAssistPetAction(prefs.ha)
+    val petTap by rememberUpdatedState(if (petSettings.talkMode) talkToPet else pet::tapPet)
+    LaunchedEffect(assistContext, prefs.ha.localUrl, petSettings.talkMode) {
+        assistContext.configurePetAssist(prefs.ha, petSettings.talkMode)
+    }
     val widgetController = LocalWidgetController.current
     var personalization by rememberSaveable { mutableStateOf(false) }
     var settingsSection by rememberSaveable { mutableStateOf<String?>(null) }
@@ -249,6 +258,13 @@ private fun LauncherContent(model: LauncherViewModel, homeEvent: Int, isDefault:
     LaunchedEffect(showApps, searchRequested) {
         if (showApps && searchRequested) { searchFocus.requestFocus(); searchRequested = false }
     }
+    val undoId by model.undoAvailable.collectAsStateWithLifecycle()
+    LaunchedEffect(undoId) {
+        val id = undoId ?: return@LaunchedEffect
+        val result = snackbar.showSnackbar(resourceValues.getString(R.string.desktop_changed),
+            resourceValues.getString(R.string.glass_undo), duration = SnackbarDuration.Long)
+        if (result == SnackbarResult.ActionPerformed) model.undo(id) else model.dismissUndo(id)
+    }
     LaunchedEffect(model) { model.layoutErrors.collect { snackbar.showSnackbar(messages[it] ?: messages.getValue(null)) } }
     LaunchedEffect(homeEvent) {
         if (homeEvent > 0) {
@@ -360,10 +376,12 @@ private fun LauncherContent(model: LauncherViewModel, homeEvent: Int, isDefault:
             }
         }
     }
+    val desktopGesturesAvailable = onDesktop && !desktopOptions && layout != null && !showApps && folderId == null &&
+        placement == null && drag == null && !layoutDialog && menu == null && rename == null && !newFolder &&
+        removeFolder == null && !personalization && !widgetPicker && resizingWidget == null
+    val pinchAvailable by rememberUpdatedState(desktopGesturesAvailable && editingIcon == null)
     val gestureEligible by rememberUpdatedState<(Offset) -> Boolean>({ point ->
-        onDesktop && !desktopOptions && layout != null && !showApps && folderId == null && placement == null && drag == null &&
-            !layoutDialog && menu == null && rename == null && !newFolder && removeFolder == null &&
-            !personalization && !widgetPicker && resizingWidget == null &&
+        desktopGesturesAvailable &&
             pageArea.contains(point) && point.x > pageArea.left + edge && point.x < pageArea.right - edge &&
             registry.sources.values.none { it.first.contains(point) }
     })
@@ -376,9 +394,7 @@ private fun LauncherContent(model: LauncherViewModel, homeEvent: Int, isDefault:
         pageArea.height + 1 >= required
     })
     val swipeEligible by rememberUpdatedState<(Offset) -> Boolean>({ point ->
-        onDesktop && !desktopOptions && layout != null && !showApps && folderId == null && placement == null && drag == null &&
-            !layoutDialog && menu == null && rename == null && !newFolder && removeFolder == null &&
-            !personalization && !widgetPicker && resizingWidget == null && (pageArea.contains(point) ||
+        desktopGesturesAvailable && (pageArea.contains(point) ||
                 layout.items.any { !it.isWidget && registry.sources["item:${it.id}"]?.first?.contains(point) == true }) &&
             layout.items.none { it.isWidget && registry.sources["item:${it.id}"]?.first?.contains(point) == true }
     })
@@ -428,8 +444,14 @@ private fun LauncherContent(model: LauncherViewModel, homeEvent: Int, isDefault:
     }.pointerInput(preview) {
         if (preview) return@pointerInput
         detectDesktopGestures({ gestureEligible(it) }, { verticalGestures() || iconAt(it) }, { performGesture(it) }, { swipeEligible(it) },
+            pinchEligible = { pinchAvailable },
             onPinch = { desktopOptions = true },
-            onTap = { point -> if(petVisible) { val touched = pet.hit(point); pet.touch(point); if(touched) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove) } },
+            onTap = { point -> if (petVisible) {
+                if (pet.hit(point)) {
+                    petTap()
+                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                } else pet.touch(point)
+            } },
             interceptTap = { point -> petVisible && !nativeWidgetAt(point) && pet.hit(point) })
     }) {
         HorizontalPager(pager, beyondViewportPageCount = 2,
@@ -468,8 +490,8 @@ private fun LauncherContent(model: LauncherViewModel, homeEvent: Int, isDefault:
             Column(Modifier.fillMaxSize().padding(insets).imePadding().padding(horizontal = prefs.margin.dp)) {
                 if (preview && screen == pager.currentPage) {
                     GlassDrawerPreview(state.apps.filter { it.key !in prefs.hiddenApps }, model.repository, state.revision,
-                        onCancel = closePreview, onSave = { value ->
-                            model.updatePreferences { it.copy(glass = it.glass.copy(transparency = value)) }
+                        onCancel = closePreview, onSave = { value, corners ->
+                            model.updatePreferences { it.copy(glass = it.glass.copy(transparency = value, corners = corners)) }
                             closePreview()
                         })
                 } else if (drawerHere) {
@@ -614,7 +636,8 @@ private fun LauncherContent(model: LauncherViewModel, homeEvent: Int, isDefault:
             hopOrigin = if (desktopHop) hopOrigin else null, hopPageDelta = hopDelta, pagerMoving = pager.isScrollInProgress,
             desktopPage = if (onDesktop) desktopPage else null, restPage = restDesktop,
             desktopPosition = pagerPosition - pages.firstDesktop,
-            trackCareStats = petSettings.enabled || layout?.items?.any { PetWidgetKind.fromProvider(it.provider) != null } == true)
+            onPetTap = petTap, trackCareStats = !petSettings.talkMode &&
+                (petSettings.enabled || layout?.items?.any { PetWidgetKind.fromProvider(it.provider) != null } == true))
         val desktopBars = !showApps && onDesktop
         val darkWallpaper = desktopBars && petSettings.wallpaperEnabled && petSettings.background.isProcedural
         LauncherSystemBars(darkWallpaper || showGame, !showHa && !showGame && !darkWallpaper &&

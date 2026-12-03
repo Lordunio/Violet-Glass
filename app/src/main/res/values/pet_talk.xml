@@ -1,0 +1,4 @@
+<resources>
+    <string name="pet_talk_mode">Rozmowa po dotknięciu zwierzaka</string>
+    <string name="pet_talk_hint">Dotknij zwierzaka, poczekaj na sygnał i powiedz polecenie. Działa z połączonym satelitą Home Assistant, także przy wyłączonym haśle wybudzającym. Tryb opieki jest wstrzymany.</string>
+</resources>

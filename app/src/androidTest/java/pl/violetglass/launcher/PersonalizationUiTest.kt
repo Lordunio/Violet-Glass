@@ -339,8 +339,9 @@ class PersonalizationUiTest {
         compose.onNodeWithTag("previewUndo").assertIsNotEnabled()
         assertEquals(original, model.preferences.value.glass.transparency)
         slider.performSemanticsAction(SemanticsActions.SetProgress) { it(target.toFloat()) }
-        compose.onNodeWithTag("previewSave").performClick()
-        waitPreferences { it.glass.transparency == target }
+        compose.onNodeWithTag("previewCorners").performSemanticsAction(SemanticsActions.SetProgress) { it(8f) }
+        compose.onNodeWithTag("previewSave").performScrollTo().performClick()
+        waitPreferences { it.glass.transparency == target && it.glass.corners == 8 }
         compose.onNodeWithTag("glassPreviewOpen").assertIsDisplayed()
     }
 
@@ -547,6 +548,15 @@ class PersonalizationUiTest {
         compose.onNodeWithTag("folderContents").assertDoesNotExist()
         compose.onNodeWithTag("appSearch").assertDoesNotExist()
         assertEquals(2, model.workspace.value.layout!!.items.size)
+        compose.onNodeWithText("Zamknij").performClick()
+        runBlocking { model.layoutRepository.edit { LayoutState(LayoutConfig(dockSlots = 6), listOf(
+            LayoutItem("pinch-dock-1", title = app.label, appKey = app.key, container = DOCK, position = 1),
+            LayoutItem("pinch-dock-2", title = "Folder", container = DOCK, position = 2))) } }
+        val dockApp = compose.onNodeWithTag("item:pinch-dock-1").assertIsDisplayed().fetchSemanticsNode().boundsInRoot.center
+        val dockFolder = compose.onNodeWithTag("item:pinch-dock-2").assertIsDisplayed().fetchSemanticsNode().boundsInRoot.center
+        pinch(dockApp, dockFolder, .45f)
+        compose.onNodeWithTag("desktopSettings").assertIsDisplayed()
+        compose.onNodeWithTag("folderContents").assertDoesNotExist()
     }
 
     @Test fun tinyPinchAndSpreadDoNotOpenDesktopOptions() {

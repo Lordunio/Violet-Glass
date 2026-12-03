@@ -1,0 +1,3 @@
+Uszczypnij pulpit nad ikonami, folderami, dockiem lub widżetami, aby otworzyć jego opcje.
+Użyj Violet Glass jako satelity Home Assistant Assist. Ustaw własne polskie hasło, a dotknięciem dymka przerwij rozmowę.
+Skonfiguruj automatyczne przełączanie Home Assistant dla kilku domowych sieci Wi-Fi.

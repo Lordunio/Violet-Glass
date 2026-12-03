@@ -2,13 +2,14 @@ package pl.violetglass.launcher.ha
 
 import java.net.URI
 
-enum class HaConnection { LOCAL, REMOTE }
+enum class HaConnection { LOCAL, REMOTE, AUTO }
 data class HaSettings(
     val enabled: Boolean = false,
     val localUrl: String = "",
     val remoteUrl: String = "",
     val dashboardPath: String = "/",
     val connection: HaConnection = HaConnection.LOCAL,
+    val homeWifiNetworks: Set<String> = emptySet(),
 )
 object HaUrls {
     fun external(value: String): Boolean = safeResource(value) || runCatching {
@@ -37,8 +38,13 @@ object HaUrls {
         require(!p.contains('\\') && !p.any { it.isISOControl() } && uri.normalize().rawPath == uri.rawPath)
         p
     }.getOrNull()
-    fun target(settings: HaSettings): String? {
-        val remote = settings.connection == HaConnection.REMOTE
+    fun useLocal(settings: HaSettings, ssid: String?) = when (settings.connection) {
+        HaConnection.LOCAL -> true
+        HaConnection.REMOTE -> false
+        HaConnection.AUTO -> ssid != null && ssid in settings.homeWifiNetworks
+    }
+    fun target(settings: HaSettings, ssid: String? = null): String? {
+        val remote = !useLocal(settings, ssid)
         val base = endpoint(if (remote) settings.remoteUrl else settings.localUrl, remote) ?: return null
         val path = path(settings.dashboardPath) ?: return null
         return base.toASCIIString().trimEnd('/') + path

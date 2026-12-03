@@ -14,6 +14,7 @@ import org.junit.*
 import org.junit.Assert.*
 import org.junit.runner.RunWith
 import pl.violetglass.launcher.discover.*
+import pl.violetglass.launcher.ha.HaSettings
 import pl.violetglass.launcher.home.LauncherViewModel
 import pl.violetglass.launcher.settings.*
 import pl.violetglass.launcher.ui.*
@@ -30,11 +31,15 @@ class Stage9UiTest {
     private var stops = 0
     private var nativeProgress: ((Float) -> Unit)? = null
     @Before fun prepare() {
+        Assume.assumeTrue(BuildConfig.DISCOVER_AVAILABLE)
         model = ViewModelProvider(compose.activity)[LauncherViewModel::class.java]
         runBlocking {
             original = model.preferencesRepository.data.first()
             model.layoutRepository.initialize(); oldLayout = model.layoutRepository.state.first { it != null }!!
-            model.preferencesRepository.update { LauncherPreferences(systemWallpaper = false) }
+            model.preferencesRepository.update {
+                LauncherPreferences(systemWallpaper = false,
+                    ha = HaSettings(enabled = true, localUrl = "http://127.0.0.1:8123", dashboardPath = "/lovelace/overview"))
+            }
             model.layoutRepository.edit { LayoutState(LayoutConfig(columns = 6, pages = 2, dockSlots = 6)) }
         }
         compose.waitUntil(10_000) { model.preferences.value.discover.enabled && model.preferences.value.ha.enabled && model.workspace.value.layout?.config?.pages == 2 }
@@ -86,7 +91,7 @@ class Stage9UiTest {
         compose.onNodeWithTag("haHome").assertDoesNotExist()
         compose.onNodeWithTag("haRefresh").assertDoesNotExist()
         compose.onNodeWithTag("discoverPageHandle").assertDoesNotExist()
-        compose.onNodeWithText("192.0.2.10:8123").assertDoesNotExist()
+        compose.onNodeWithText("127.0.0.1:8123").assertDoesNotExist()
         left(); compose.onNodeWithTag("discoverScreen").assertIsDisplayed()
         left(); compose.onNodeWithTag("page:0").assertIsSelected()
         left(); compose.onNodeWithTag("page:1").assertIsSelected()

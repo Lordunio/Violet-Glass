@@ -1,0 +1,22 @@
+<resources>
+    <string name="ha_wifi_current">Current Wi-Fi: %1$s</string>
+    <string name="ha_wifi_detecting">Checking Wi-Fi…</string>
+    <string name="ha_wifi_unknown">Wi-Fi is connected. Enable location services and grant precise location access to see its name.</string>
+    <string name="ha_wifi_disconnected">No active Wi-Fi connection</string>
+    <string name="ha_wifi_allow_name">Allow showing Wi-Fi name</string>
+    <string name="ha_wifi_active">Current network</string>
+    <string name="ha_wifi_ssid">Home Wi-Fi networks (SSIDs)</string>
+    <string name="ha_wifi_entry">Network %1$d name</string>
+    <string name="ha_wifi_add">Add network</string>
+    <string name="ha_status_disabled">HA dashboard disabled</string>
+    <string name="ha_status_inactive">Address not in use</string>
+    <string name="ha_status_local">Local</string>
+    <string name="ha_status_remote">Remote</string>
+    <string name="ha_status_summary">HA dashboard: %1$s · %2$s</string>
+    <string name="ha_status_checking">Checking connection…</string>
+    <string name="ha_status_responding">Address responding</string>
+    <string name="ha_status_unreachable">Cannot connect</string>
+    <string name="ha_status_no_address">No valid address</string>
+    <string name="ha_wifi_auto">Automatically switch by Wi-Fi network</string>
+    <string name="ha_wifi_hint">Save the home Wi-Fi name and the remote HTTPS address. Android requires location services and precise location access while using the app to identify the Wi-Fi network. The remote address is used outside the recognized network.</string>
+</resources>

@@ -98,7 +98,9 @@ fun PersonalizationDialog(model: LauncherViewModel, apps: List<LauncherApp>, sys
                             }
                             Section.PET -> pl.violetglass.launcher.pet.PetControls(androidx.lifecycle.viewmodel.compose.viewModel())
                             Section.WALLPAPER -> pl.violetglass.launcher.pet.WallpaperEffectControls(androidx.lifecycle.viewmodel.compose.viewModel())
-                            null -> Section.entries.filter { pl.violetglass.launcher.BuildConfig.DISCOVER_AVAILABLE || it != Section.DISCOVER }.forEach { value ->
+                            null -> Section.entries.filter {
+                                pl.violetglass.launcher.BuildConfig.DISCOVER_AVAILABLE || it != Section.DISCOVER
+                            }.forEach { value ->
                                 TextButton(onClick = { section = value }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("section:${value.name}")) {
                                     Text(sectionLabel(value), modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                                     Text("›")
@@ -172,6 +174,7 @@ fun PersonalizationDialog(model: LauncherViewModel, apps: List<LauncherApp>, sys
                             Section.PERFORMANCE -> PerformanceControls(prefs.glass) { change -> model.updatePreferences { p -> p.copy(glass = change(p.glass)) } }
                             Section.HA -> {
                                 HaSettingsControls(prefs.ha) { value -> model.updatePreferences { p -> p.copy(ha = value) } }
+                                pl.violetglass.launcher.assist.AssistControls(prefs.ha)
                                 TextButton(onClick = model::refreshHa, modifier = Modifier.testTag("haRefresh")) { Text(stringResource(R.string.ha_refresh)) }
                             }
                             Section.SCREENS -> {

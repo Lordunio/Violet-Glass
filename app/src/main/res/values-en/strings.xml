@@ -346,7 +346,7 @@
     <string name="backup_nova">Nova Launcher backups are unsupported. Choose a Violet Glass JSON v1 or v2 backup.</string>
     <string name="discover_google_app">Open the Google app</string>
     <string name="unlock_layout">Unlock home screen layout</string>
-    <string name="glass_preview">Preview the app drawer over the wallpaper</string>
+    <string name="glass_preview">Preview folders, dock and drawer on your wallpaper</string>
     <string name="glass_undo">Undo</string>
     <string name="glass_sample_short">Maps</string>
     <string name="glass_sample_long">Phone\nstorage</string>
@@ -392,4 +392,13 @@
     <string name="default_icon">From default pack</string>
     <string name="search_icons">Search icons by name</string>
     <string name="no_matching_icons">No matching icons. Choose a pack or change the search.</string>
+    <string name="pet_bubble_time">Notification bubble duration</string>
+    <string name="pet_bubble_default">Default (3 s)</string>
+    <string name="pet_bubble_custom">Custom</string>
+    <string name="pet_bubble_seconds">Custom (%1$d s)</string>
+    <string name="pet_bubble_range">Seconds (1–60)</string>
+    <string name="desktop_changed">Home screen layout changed</string>
+    <string name="night_desktop">Night desktop during sleep hours</string>
+    <string name="pet_sources_title">Notifications by app</string>
+    <string name="pet_open_failed">Could not open the app</string>
 </resources>

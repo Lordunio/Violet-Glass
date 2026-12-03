@@ -19,11 +19,13 @@ import pl.violetglass.launcher.settings.*
 
 @Composable
 internal fun GlassDrawerPreview(apps: List<LauncherApp>, repository: AppsRepository, revision: Long,
-    onCancel: () -> Unit, onSave: (Int) -> Unit) {
+    onCancel: () -> Unit, onSave: (Int, Int) -> Unit) {
     val prefs = LocalLauncherPreferences.current
     val original = rememberSaveable { prefs.glass.transparency }
     var value by rememberSaveable { mutableIntStateOf(original) }
-    val glass = prefs.glass.copy(transparency = value)
+    val originalCorners = rememberSaveable { prefs.glass.corners }
+    var corners by rememberSaveable { mutableIntStateOf(originalCorners) }
+    val glass = prefs.glass.copy(transparency = value, corners = corners)
     val samples = remember(apps) {
         listOf(apps.firstOrNull { it.label.length in 2..8 && ' ' !in it.label },
             apps.firstOrNull { it.label.trim().contains(' ') })
@@ -33,6 +35,27 @@ internal fun GlassDrawerPreview(apps: List<LauncherApp>, repository: AppsReposit
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         CompositionLocalProvider(LocalLauncherPreferences provides previewPrefs,
             LocalGlassPolicy provides resolveGlass(glass, LocalGlassEnvironment.current)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                for ((target, side) in listOf(GlassTarget.FOLDERS to 48.dp, GlassTarget.FOLDERS to 78.dp, GlassTarget.DOCK to 114.dp)) {
+                    val dock = target == GlassTarget.DOCK
+                    val columns = if (dock) 4 else 2
+                    val rows = if (dock) 1 else 2
+                    GlassSurface(target, Modifier.width(side).height(if (dock) 42.dp else side), proportionalCorners = true) {
+                        Column(Modifier.fillMaxSize().padding(4.dp), verticalArrangement = Arrangement.SpaceEvenly) {
+                            repeat(rows) { row ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                    repeat(columns) { col ->
+                                        val app = apps.getOrNull(row * columns + col)
+                                        AppIcon(app, app?.label.orEmpty().ifBlank { "•" }, repository, revision,
+                                            if (dock) 20.dp else side / 2 - 6.dp, showBadge = false)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             GlassSurface(GlassTarget.DRAWER, Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.all_apps), style = MaterialTheme.typography.headlineSmall.copy(shadow = drawerTextShadow()))
@@ -61,14 +84,17 @@ internal fun GlassDrawerPreview(apps: List<LauncherApp>, repository: AppsReposit
                 Text("${stringResource(R.string.glass_transparency)}: $value")
                 Slider(value.toFloat(), { value = it.roundToInt() }, valueRange = 0f..100f,
                     modifier = Modifier.testTag("previewSlider"))
+                Text("${stringResource(R.string.glass_corners)}: $corners")
+                Slider(corners.toFloat(), { corners = it.roundToInt() }, valueRange = 0f..48f,
+                    modifier = Modifier.testTag("previewCorners"))
                 if (!glass.enabled || GlassTarget.DRAWER in glass.disabledTargets)
                     Text(stringResource(R.string.preview_glass_disabled), style = MaterialTheme.typography.bodySmall)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
-                    TextButton(enabled = value != original, onClick = { value = original }, modifier = Modifier.testTag("previewUndo")) {
+                    TextButton(enabled = value != original || corners != originalCorners, onClick = { value = original; corners = originalCorners }, modifier = Modifier.testTag("previewUndo")) {
                         Text(stringResource(R.string.glass_undo))
                     }
-                    Button(onClick = { onSave(value) }, modifier = Modifier.testTag("previewSave")) { Text(stringResource(R.string.save)) }
+                    Button(onClick = { onSave(value, corners) }, modifier = Modifier.testTag("previewSave")) { Text(stringResource(R.string.save)) }
                 }
             }
         }

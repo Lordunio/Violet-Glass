@@ -7,12 +7,17 @@ plugins {
 android {
     namespace = "pl.violetglass.launcher"
     compileSdk = 37
+    ndkVersion = "28.2.13676358"
+    externalNativeBuild.cmake {
+        path = file("src/main/cpp/CMakeLists.txt")
+        version = "3.22.1"
+    }
     defaultConfig {
         applicationId = "pl.violetglass.launcher"
         minSdk = 31
         targetSdk = 37
-        versionCode = 66
-        versionName = "0.22.30"
+        versionCode = 88
+        versionName = "0.22.52"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     sourceSets.getByName("androidTest").assets.directories.add("$projectDir/schemas")
@@ -46,6 +51,8 @@ android {
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 dependencies {
+    implementation("com.alphacephei:vosk-android:0.3.75")
+    implementation("com.google.ai.edge.litert:litert:1.4.1")
     implementation("androidx.datastore:datastore-preferences:1.3.0")
     implementation("androidx.room:room-runtime:2.8.5")
     implementation("androidx.room:room-ktx:2.8.5")

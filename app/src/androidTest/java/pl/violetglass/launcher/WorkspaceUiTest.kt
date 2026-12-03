@@ -61,6 +61,15 @@ class WorkspaceUiTest {
         compose.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnLongClick) { it() }
     }
 
+    @Test fun undoRestoresRemovedShortcutAtOriginalPosition() {
+        seedTwo()
+        val before = model.workspace.value.layout!!
+        compose.runOnUiThread { model.removeItem(before.items.first().id) }
+        waitLayout { it.items.size == 1 }
+        compose.onNodeWithText(compose.activity.getString(R.string.glass_undo)).performClick()
+        waitLayout { it.items.toSet() == before.items.toSet() && it.config == before.config }
+    }
+
     @Test fun addFromDrawerToHomeAndDock() {
         compose.openDrawer()
         compose.waitUntil(15_000) { compose.onAllNodesWithTag("app:${apps[0].key}").fetchSemanticsNodes().isNotEmpty() }

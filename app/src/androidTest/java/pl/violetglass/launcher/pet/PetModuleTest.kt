@@ -78,7 +78,7 @@ class PetPersistenceTest {
                 appearance = PetAppearance.PIXEL_FOX, motion = PetMotion.FAST_HOPS, effectArea = PetEffectArea.LOWER_SCREEN,
                 effectIntensity = .9f, effectSpeed = 1.7f, effectSize = 1.3f, effectOpacity = .8f,
                 allMessageApps = false, messageApps = setOf("chat.one", "chat.two"), messagesOnly = false,
-                restPlace = petRestItem("calendar"), sleepAt = 21 * 60 + 45, wakeAt = 7 * 60 + 15)
+                customBubbleSeconds = 12, restPlace = petRestItem("calendar"), sleepAt = 21 * 60 + 45, wakeAt = 7 * 60 + 15)
             repository.update { config }
             val advanced = repository.resume(3_601_000)
             repository.save(PetStats(1f, 1f, 1f, 500))
@@ -791,11 +791,38 @@ class PetUiTest {
             framesUntil { pet.ui.value.notificationCount == 0 }
         } finally { fixture(true); if(!granted) shell("cmd notification disallow_listener $component") }
     }
+    @Test fun bubbleOpensOriginalNotificationActivity() {
+        enable()
+        val pkg = "pl.violetglass.launcher.test"
+        val component = "pl.violetglass.launcher/pl.violetglass.launcher.notifications.BadgeListener"
+        val granted = BadgeStore.hasAccess(instrumentation.targetContext)
+        fun post(cancel: Boolean) {
+            instrumentation.targetContext.contentResolver.call(Uri.parse("content://$pkg.notifications"), "update", null,
+                android.os.Bundle().apply { putInt("id", 987); putBoolean("openable", true); putBoolean("cancel", cancel) })
+        }
+        try {
+            runBlocking { repository.update { it.copy(customBubbleSeconds = 60) } }
+            shell("cmd notification allow_listener $component")
+            framesUntil { BadgeStore.connected.value }
+            shell("pm grant $pkg android.permission.POST_NOTIFICATIONS")
+            post(false)
+            framesUntil { pet.bubblePackage.value == pkg }
+            compose.onNodeWithTag("petOpenBubble").performClick()
+            compose.waitUntil(10000) {
+                instrumentation.targetContext.contentResolver.call(Uri.parse("content://$pkg.notifications"), "opened", null, null)
+                    ?.getString("uri") == "violet-test://message/987"
+            }
+        } finally {
+            post(true)
+            if (!granted) shell("cmd notification disallow_listener $component")
+        }
+    }
+
     @Test fun finalGroupedMessageClearsEnvelopeWith64SelectedAppsAndCanBeReposted() {
         enable()
         val pkg = "pl.violetglass.launcher.test"
         val sources = (1..63).map { "example.source$it" }.toSet() + pkg
-        runBlocking { repository.update { it.copy(allMessageApps = false, messageApps = sources, messagesOnly = true) } }
+        runBlocking { repository.update { it.copy(allMessageApps = false, messageApps = sources, messagesOnly = true, customBubbleSeconds = 2) } }
         val component = "pl.violetglass.launcher/pl.violetglass.launcher.notifications.BadgeListener"
         val granted = BadgeStore.hasAccess(instrumentation.targetContext)
         fun fixture(id: Int, cancel: Boolean = false, summary: Boolean = false) {
@@ -821,6 +848,10 @@ class PetUiTest {
             listOf(941, 944, 945, 943).forEach { fixture(it, cancel = true) }
             framesUntil { pet.ui.value.notificationCount == 0 }
             fixture(944)
+            framesUntil { pet.bubblePackage.value == pkg }
+            framesUntil { pet.bubblePackage.value == null }
+            compose.runOnUiThread { pet.pat() }
+            framesUntil { pet.bubblePackage.value == pkg }
             framesUntil { pet.ui.value.notificationCount == 3 && pet.ui.value.mode == PetMode.COURIER }
             fixture(945)
             framesUntil { pet.ui.value.notificationCount == 6 && pet.ui.value.mode == PetMode.COURIER }

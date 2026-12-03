@@ -346,7 +346,7 @@
     <string name="backup_nova">Import kopii Nova Launcher nie jest obsługiwany. Wybierz kopię Violet Glass JSON v1 lub v2.</string>
     <string name="discover_google_app">Otwórz osobną aplikację Google</string>
     <string name="unlock_layout">Odblokuj układ pulpitu</string>
-    <string name="glass_preview">Podgląd szuflady na tapecie</string>
+    <string name="glass_preview">Podgląd folderów, docka i szuflady na tapecie</string>
     <string name="glass_undo">Cofnij</string>
     <string name="glass_sample_short">Mapy</string>
     <string name="glass_sample_long">Pamięć\ntelefonu</string>
@@ -371,6 +371,15 @@
     <string name="glass_blur_available">Rozmywa tapetę launchera pod szkłem. Najlepiej widać je na tle wyraźnych detali i przy wyższej przezroczystości.</string>
     <string name="glass_reflections_explanation">Rozjaśnia delikatne smugi światła na szkle. W trybie Lite refleksy są wyłączone.</string>
     <string name="glass_animation_explanation">Ustala czas pojawiania się szkła, np. po otwarciu folderu lub szuflady. Wyższa wartość wydłuża przejście. Tryb Lite i wyłączone animacje systemowe pomijają ten efekt.</string>
+    <string name="pet_bubble_time">Czas wyświetlania dymku</string>
+    <string name="pet_bubble_default">Domyślny (3 s)</string>
+    <string name="pet_bubble_custom">Własny</string>
+    <string name="pet_bubble_seconds">Własny (%1$d s)</string>
+    <string name="pet_bubble_range">Sekundy (1–60)</string>
+    <string name="desktop_changed">Zmieniono układ pulpitu</string>
+    <string name="night_desktop">Tryb nocny pulpitu w godzinach snu</string>
+    <string name="pet_sources_title">Powiadomienia z aplikacji</string>
+    <string name="pet_open_failed">Nie udało się otworzyć aplikacji</string>
 </resources>
 
 

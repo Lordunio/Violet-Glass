@@ -299,4 +299,3 @@ class DiscoverOverlay(private val activity: Activity) : DiscoverConnection {
         private const val BRIDGE_CERTIFICATE = "33c21ddf39dd093c75ace374155a5c42be69a31dba65614d28b3886dc53335f9"
     }
 }
-

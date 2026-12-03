@@ -25,10 +25,15 @@ data class PetSettings(val enabled: Boolean = false, val background: PetBackgrou
     val effectSpeed: Float = 1f, val effectSize: Float = 1f, val effectOpacity: Float = .6f,
     val messagesEnabled: Boolean = true, val allMessageApps: Boolean = true, val messageApps: Set<String> = emptySet(),
     val messagesOnly: Boolean = true, val wallpaperEnabled: Boolean = enabled,
-    val restPlace: String? = null, val sleepAt: Int = DEFAULT_SLEEP_AT, val wakeAt: Int = DEFAULT_WAKE_AT) {
-    val sceneEnabled: Boolean get() = enabled || wallpaperEnabled
+    val restPlace: String? = null, val sleepAt: Int = DEFAULT_SLEEP_AT, val wakeAt: Int = DEFAULT_WAKE_AT, val customBubbleSeconds: Int? = null, val nightDesktop: Boolean = false,
+    val talkMode: Boolean = false) {
+    val careEnabled: Boolean get() = enabled && !talkMode
+    val characterEnabled: Boolean get() = enabled || talkMode
+    val bubbleSeconds: Int get() = customBubbleSeconds ?: 3
+    val sceneEnabled: Boolean get() = characterEnabled || wallpaperEnabled
     fun normalized() = copy(effectIntensity = effectIntensity.safe(.1f, 1f, .5f), effectSpeed = effectSpeed.safe(.4f, 2f, 1f),
         effectSize = effectSize.safe(.5f, 2f, 1f), effectOpacity = effectOpacity.safe(.15f, 1f, .6f),
+        customBubbleSeconds = customBubbleSeconds?.coerceIn(1, 60),
         messageApps = messageApps.filter { it.isNotBlank() }.take(1024).toSet(),
         sleepAt = sleepAt.takeIf { it in 0 until 1440 } ?: DEFAULT_SLEEP_AT,
         wakeAt = wakeAt.takeIf { it in 0 until 1440 } ?: DEFAULT_WAKE_AT)
@@ -76,7 +81,7 @@ data class PetUiState(val ready: Boolean = false, val mode: PetMode = PetMode.ID
     val visible: Boolean = false, val ripple: Offset? = null, val rippleAge: Float = 2f,
     val parallax: Offset = Offset.Zero, val night: Boolean = false,
     val appearance: PetAppearance = PetAppearance.PIXEL_CAT, val notificationCount: Int = 0, val charging: Boolean = false,
-    val sleepingDesktop: Int? = null)
+    val sleepingDesktop: Int? = null, val nightBlend: Float = 0f)
 
 /** A reversible hop between desktops, driven by the pager rather than a second animation clock. */
 internal fun PetUiState.acrossDesktop(from: Offset, pageDelta: Float, pageWidth: Float): PetUiState {
